@@ -27,7 +27,15 @@ def main():
         sys.exit(f"No such variant: variants/{phone_key}/{variant_key}.py")
 
     variant = importlib.import_module(f"variants.{phone_key}.{variant_key}")
-    out = export_variant(variant.make(), phone_key, variant_key, variant.TITLE)
+    make_phone = getattr(variant, "make_phone", None)
+    out = export_variant(
+        variant.make(),
+        phone_key,
+        variant_key,
+        variant.TITLE,
+        phone=make_phone() if make_phone else None,
+        colors=getattr(variant, "PREVIEW_COLORS", ("#3b82c4", "#2a2d33")),
+    )
 
     if "--no-viewer" not in sys.argv:
         if not (ROOT / "viewer" / "node_modules").exists():

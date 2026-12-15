@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from build123d import FontStyle, Plane, Rot, Text, mirror
+from build123d import FontStyle, Plane, Pos, Rectangle, Rot, Text, mirror
 
 
 @dataclass(frozen=True)
@@ -25,3 +25,58 @@ class VerticalText:
         text = Rot(0, 0, 90 if self.reads_upward else -90) * text
         # The back of the case is seen from below, so mirror left-right.
         return mirror(text, Plane.YZ)
+
+
+def stencil_text(
+    text: str,
+    font_size: float,
+    font: str = "DejaVu Sans",
+    bold: bool = True,
+    bridge: float = 0.9,
+    width: float | None = None,
+):
+    """Text to cut right through a wall, centred on the origin.
+
+    If width is given, font_size is ignored and the text is sized to that width.
+
+    Letters with enclosed areas (O, A, B, P, D, R...) would lose their centres
+    when cut out, so each one gets a thin vertical bridge that keeps the centre
+    attached, like a spray-paint stencil.
+    """
+    style = FontStyle.BOLD if bold else FontStyle.REGULAR
+    if width is not None:
+        probe = Text(text, font_size=10, font=font, font_style=style)
+        font_size = 10 * width / probe.bounding_box().size.X
+    sketch = Text(text, font_size=font_size, font=font, font_style=style)
+    for face in sketch.faces():
+        box = face.bounding_box()
+        for hole in face.inner_wires():
+            x = hole.bounding_box().center().X
+            bar = Rectangle(bridge, box.size.Y + 0.2)
+            sketch -= Pos(x, box.center().Y) * bar
+    return sketch
+
+
+def text_on_arc(
+    text: str,
+    radius: float,
+    centre_deg: float,
+    step_deg: float,
+    font_size: float,
+    **kwargs,
+):
+    """Stencil letters around a circle about the origin, tops pointing inward.
+
+    centre_deg is where the middle of the word sits (270 = bottom of the
+    circle); step_deg is the angle between letters.
+    """
+    sketch = None
+    start = centre_deg - step_deg * (len(text) - 1) / 2
+    for i, char in enumerate(text):
+        if char == " ":
+            continue
+        angle = start + i * step_deg
+        glyph = stencil_text(char, font_size, **kwargs)
+        placed = Rot(0, 0, angle) * Pos(radius, 0) * Rot(0, 0, 90) * glyph
+        sketch = placed if sketch is None else sketch + placed
+    return sketch
