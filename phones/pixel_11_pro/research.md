@@ -43,7 +43,7 @@ the Pixel 9 Pro / 10 Pro design. Each one is a named field in
 | `camera_width` | 57 mm | Camera bar width |
 | `camera_height` | 23 mm | Camera bar height |
 | `camera_top` | 10 mm | Top edge of the phone to the top of the camera bar |
-| `buttons_start` / `buttons_end` | 34 / 84 mm | Top edge of the phone to just above the power button and just below the volume rocker (right side) |
+| `right_buttons` | 34 / 84 mm | Top edge of the phone to just above the power button and just below the volume rocker (right side) |
 | `bottom_ports_width` | 46 mm | Width needed to clear USB-C, speaker and microphone on the bottom edge |
 | `top_mic_x` | 12 mm right of centre | Position of the microphone hole on the top edge |
 

@@ -36,6 +36,7 @@ phones/                  facts about each phone, no design in here
   pixel_11_pro/
     research.md          sources, published vs. estimated values
     spec.py              the measurements as data
+  iphone_16_pro_max/     same two files, from Apple's official drawing
 casekit/                 shared code, knows no specific phone or variant
   phone.py               the PhoneSpec format every phones/*/spec.py fills in
   designs/               reusable case styles: PhoneSpec + options -> solid
@@ -43,11 +44,14 @@ casekit/                 shared code, knows no specific phone or variant
   features.py            add-ons any design can use (debossed text, stencil text)
   art/                   pictures to cut through a case back, not tied to a phone
     cruz_azul.py         Cruz Azul crest and BICAMPEÓN as a stencil
+    tulips_christmas.py  tulip bouquet with snowflakes and stars as a stencil
   export.py              writes STEP, STL and the viewer manifest
 variants/                concrete cases, one small file each
   pixel_11_pro/
     fernando.py          Pixel 11 Pro + slim shell + "Fernando" on the back
     cruz_azul_bicampeon.py   Pixel 11 Pro + slim shell + Cruz Azul stencil
+  iphone_16_pro_max/
+    tulips_christmas.py  iPhone 16 Pro Max + slim shell + tulips stencil
 output/                  generated files, mirrors variants/
   pixel_11_pro/
     fernando/            .step and .stl (committed), viewer.html (rebuilt on demand)

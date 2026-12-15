@@ -73,28 +73,33 @@ def make(phone: PhoneSpec, opt: Options = Options()):
     )
     case = shell - pocket - lip
 
-    # Camera bar cutout through the back.
+    # Camera cutout through the back.
     cam_y = phone.height / 2 - phone.camera_top - phone.camera_height / 2
-    cam = SlotOverall(
-        phone.camera_width + 2 * opt.camera_margin,
-        phone.camera_height + 2 * opt.camera_margin,
-    )
-    case -= Pos(0, cam_y, 0) * extrude(cam, opt.back)
+    cam_w = phone.camera_width + 2 * opt.camera_margin
+    cam_h = phone.camera_height + 2 * opt.camera_margin
+    if phone.camera_corner_radius is None:
+        cam = SlotOverall(cam_w, cam_h)
+    else:
+        cam = RectangleRounded(cam_w, cam_h, phone.camera_corner_radius + opt.camera_margin)
+    case -= Pos(phone.camera_x, cam_y, 0) * extrude(cam, opt.back)
 
     # Open notches (cut down from the rim) for the buttons and the bottom edge.
     notch_z = opt.back + opt.notch_floor
     notch_h = z_top - notch_z
     low = (Align.CENTER, Align.CENTER, Align.MIN)
-    btn_len = phone.buttons_end - phone.buttons_start
-    btn_y = phone.height / 2 - (phone.buttons_start + phone.buttons_end) / 2
-    case -= Pos(out_w / 2, btn_y, notch_z) * Box(4 * opt.wall, btn_len, notch_h, align=low)
+    for side, spans in ((1, phone.right_buttons), (-1, phone.left_buttons)):
+        for start, end in spans:
+            y = phone.height / 2 - (start + end) / 2
+            slot = Box(4 * opt.wall, end - start, notch_h, align=low)
+            case -= Pos(side * out_w / 2, y, notch_z) * slot
     case -= Pos(0, -out_h / 2, notch_z) * Box(
         phone.bottom_ports_width, 4 * opt.wall, notch_h, align=low
     )
 
     # Top microphone hole.
-    mic = Rot(90, 0, 0) * Cylinder(opt.top_mic_diameter / 2, 4 * opt.wall)
-    case -= Pos(phone.top_mic_x, out_h / 2, opt.back + phone.depth / 2) * mic
+    if phone.top_mic_x is not None:
+        mic = Rot(90, 0, 0) * Cylinder(opt.top_mic_diameter / 2, 4 * opt.wall)
+        case -= Pos(phone.top_mic_x, out_h / 2, opt.back + phone.depth / 2) * mic
 
     # Text, debossed into the outside of the back, centred below the camera.
     cam_bottom = cam_y - phone.camera_height / 2 - opt.camera_margin

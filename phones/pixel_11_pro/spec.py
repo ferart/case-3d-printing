@@ -15,8 +15,7 @@ PHONE = PhoneSpec(
     camera_width=57.0,  # ESTIMATE
     camera_height=23.0,  # ESTIMATE
     camera_top=10.0,  # ESTIMATE
-    buttons_start=34.0,  # ESTIMATE
-    buttons_end=84.0,  # ESTIMATE
+    right_buttons=((34.0, 84.0),),  # ESTIMATE: power + volume
     bottom_ports_width=46.0,  # ESTIMATE
     top_mic_x=12.0,  # ESTIMATE
 )

@@ -2,7 +2,20 @@
 
 from dataclasses import dataclass
 
-from build123d import FontStyle, Plane, Pos, Rectangle, Rot, Text, mirror
+from math import cos, radians, sin
+
+from build123d import (
+    Circle,
+    FontStyle,
+    Plane,
+    Polygon,
+    Pos,
+    Rectangle,
+    Rot,
+    Text,
+    mirror,
+    offset,
+)
 
 
 @dataclass(frozen=True)
@@ -80,3 +93,27 @@ def text_on_arc(
         placed = Rot(0, 0, angle) * Pos(radius, 0) * Rot(0, 0, 90) * glyph
         sketch = placed if sketch is None else sketch + placed
     return sketch
+
+
+def petal(length: float, width: float):
+    """A pointed leaf shape standing on the origin, tip at (0, length)."""
+    d = (length**2 - width**2) / (4 * width)
+    r = d + width / 2
+    return (Pos(-d, length / 2) * Circle(r)) & (Pos(d, length / 2) * Circle(r))
+
+
+def star(points: int, outer: float, inner: float):
+    """A star centred on the origin with one point straight up."""
+    corners = []
+    for i in range(2 * points):
+        r = outer if i % 2 == 0 else inner
+        a = radians(90 + i * 180 / points)
+        corners.append((r * cos(a), r * sin(a)))
+    return Polygon(*corners, align=None)
+
+
+def with_gap(art, shape, gap: float):
+    """Adds shape to art, trimmed so a strip of material `gap` wide stays between them."""
+    if art is None:
+        return shape
+    return art + (shape - offset(art, gap))
