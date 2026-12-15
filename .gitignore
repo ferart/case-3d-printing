@@ -4,3 +4,4 @@ node_modules/
 # Preview files are rebuilt on demand by build.py
 output/**/viewer.html
 output/**/viewer.json
+output/**/preview_*.stl

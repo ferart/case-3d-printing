@@ -10,11 +10,14 @@ Coordinates: the case lies back-down on the print bed.
 
 from dataclasses import dataclass
 
+from typing import Any
+
 from build123d import (
     Align,
     Axis,
     Box,
     Cylinder,
+    Plane,
     Pos,
     RectangleRounded,
     Rot,
@@ -22,6 +25,7 @@ from build123d import (
     chamfer,
     extrude,
     fillet,
+    mirror,
 )
 
 from casekit.features import VerticalText
@@ -39,6 +43,9 @@ class Options:
     camera_margin: float = 1.0  # extra room around the camera bar
     top_mic_diameter: float = 2.5
     text: VerticalText | None = None  # debossed on the back, below the camera
+    # Art cut right through the back so the phone's colour shows through.
+    # Any object from casekit/art with a .sketch() method.
+    stencil: Any = None
 
 
 def make(phone: PhoneSpec, opt: Options = Options()):
@@ -90,8 +97,19 @@ def make(phone: PhoneSpec, opt: Options = Options()):
     case -= Pos(phone.top_mic_x, out_h / 2, opt.back + phone.depth / 2) * mic
 
     # Text, debossed into the outside of the back, centred below the camera.
+    cam_bottom = cam_y - phone.camera_height / 2 - opt.camera_margin
+    text_y = (cam_bottom - phone.height / 2) / 2  # centre of the free back area
     if opt.text:
-        cam_bottom = cam_y - phone.camera_height / 2 - opt.camera_margin
-        text_y = (cam_bottom - phone.height / 2) / 2
         case -= Pos(0, text_y, 0) * extrude(opt.text.sketch(), opt.text.depth)
+
+    # Stencil art, cut through the back, in the same area.
+    if opt.stencil:
+        art = mirror(opt.stencil.sketch(), Plane.YZ)  # the back is seen from below
+        case -= Pos(0, text_y, 0) * extrude(art, opt.back)
     return case
+
+
+def phone_dummy(phone: PhoneSpec, opt: Options = Options()):
+    """A plain block the size of the phone, sitting in the case. Preview only."""
+    body = extrude(RectangleRounded(phone.width, phone.height, phone.corner_radius), phone.depth)
+    return Pos(0, 0, opt.back) * body

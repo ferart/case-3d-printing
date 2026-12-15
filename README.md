@@ -40,11 +40,14 @@ casekit/                 shared code, knows no specific phone or variant
   phone.py               the PhoneSpec format every phones/*/spec.py fills in
   designs/               reusable case styles: PhoneSpec + options -> solid
     slim_shell.py        thin one-piece shell with a lip, for TPU
-  features.py            add-ons any design can use (debossed text)
+  features.py            add-ons any design can use (debossed text, stencil text)
+  art/                   pictures to cut through a case back, not tied to a phone
+    cruz_azul.py         Cruz Azul crest and BICAMPEÓN as a stencil
   export.py              writes STEP, STL and the viewer manifest
 variants/                concrete cases, one small file each
   pixel_11_pro/
     fernando.py          Pixel 11 Pro + slim shell + "Fernando" on the back
+    cruz_azul_bicampeon.py   Pixel 11 Pro + slim shell + Cruz Azul stencil
 output/                  generated files, mirrors variants/
   pixel_11_pro/
     fernando/            .step and .stl (committed), viewer.html (rebuilt on demand)
@@ -108,6 +111,27 @@ This writes to `output/pixel_11_pro/fernando/`:
   It is the same file that gets published as the preview artifact.
 
 Add `--no-viewer` to skip the preview.
+
+## Two colours from one filament: stencil backs
+
+With a single filament, contrast comes from the phone itself. Art in
+`casekit/art/` is cut right through the case back, so the phone's colour shows
+through the holes and the case material forms the rest of the picture.
+
+- Loose pieces (the centre of an O, a plaque inside a ring) are held by thin
+  bridges, like a spray-paint stencil.
+- Keep slots and bridges at least 0.8 mm wide. Smaller details close up or
+  tear, especially in TPU.
+- The back is the first layer on the bed, so it takes the bed's surface
+  finish.
+
+## Textured sides
+
+A fine grain on the side walls, like a textured print bed, is added in the
+slicer and not in the model. In Elegoo Slicer turn on **Fuzzy skin** and set
+it to **Contour** so only the outside walls get it, not the holes of the
+artwork. Start with thickness 0.2 mm and point distance 0.6 mm. The 3D
+preview does not show this texture; the slicer preview does.
 
 ## Design rules for a 0.4 mm nozzle
 
