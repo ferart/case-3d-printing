@@ -1,0 +1,20 @@
+{
+  "title": "Pixel 11 Pro case",
+  "modes": [
+    "Back (name side)",
+    "Inside (as printed)"
+  ],
+  "parts": [
+    {
+      "name": "Case",
+      "color": "#3b82c4",
+      "stl": "pixel_11_pro_case.stl",
+      "size": "75.6 × 156.4 × 11.0 mm",
+      "apart": {
+        "rotY": 3.14159265,
+        "z": 11.0000001
+      },
+      "assembled": {}
+    }
+  ]
+}

@@ -50,7 +50,7 @@ const parts = PARTS.map((p) => {
 function layout(mode) {
   for (const p of parts) {
     const a = mode === 'assembled' ? p.assembled : p.apart;
-    p.group.rotation.set(a.rotX || 0, 0, 0);
+    p.group.rotation.set(a.rotX || 0, a.rotY || 0, 0);
     p.group.position.set(a.x || 0, a.y || 0, a.z || 0);
   }
   frame();
@@ -126,6 +126,10 @@ for (const p of PARTS) {
 // Only offer "Assembled" when some part actually moves.
 const moves = PARTS.some((p) => JSON.stringify(p.apart) !== JSON.stringify(p.assembled));
 document.getElementById('modes').hidden = !moves;
+if (MODEL.modes) {
+  buttons.apart.textContent = MODEL.modes[0];
+  buttons.assembled.textContent = MODEL.modes[1];
+}
 
 theme();
 resize();

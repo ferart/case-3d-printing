@@ -6,9 +6,10 @@
 // viewer.json:
 // {
 //   "title": "Phone case",
+//   "modes": ["As printed", "Assembled"],  // optional labels for the two layouts
 //   "parts": [
 //     { "name": "Case", "color": "#3b82c4", "stl": "case.stl", "size": "160 × 78 × 12 mm",
-//       "apart": {},                       // optional {x, y, z, rotX} in mm / radians, Z-up
+//       "apart": {},                       // optional {x, y, z, rotX, rotY} in mm / radians, Z-up
 //       "assembled": {} }
 //   ]
 // }
