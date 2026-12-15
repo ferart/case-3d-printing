@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 
-// Injected by build.mjs: [{ name, color, stl (base64), assembled: {rotX, z} }]
-const PARTS = window.__PARTS__;
+// Injected by build.mjs from output/<model>/viewer.json (STLs as base64).
+const MODEL = window.__MODEL__;
+const PARTS = MODEL.parts;
 
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const canvas = document.getElementById('view');
@@ -111,6 +112,20 @@ toggle(buttons.xray, (on) => {
   }
 });
 toggle(buttons.edges, (on) => parts.forEach((p) => (p.edges.visible = on)));
+
+// Legend: one line per part.
+const legend = document.getElementById('legend');
+for (const p of PARTS) {
+  const item = document.createElement('span');
+  const key = document.createElement('span');
+  key.className = 'key';
+  key.style.background = p.color;
+  item.append(key, `${p.name}${p.size ? ' ' + p.size : ''}`);
+  legend.append(item);
+}
+// Only offer "Assembled" when some part actually moves.
+const moves = PARTS.some((p) => JSON.stringify(p.apart) !== JSON.stringify(p.assembled));
+document.getElementById('modes').hidden = !moves;
 
 theme();
 resize();

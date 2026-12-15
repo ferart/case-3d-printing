@@ -1,32 +1,36 @@
-// Bundles three.js + the generated STL files into one self-contained HTML file.
-// Usage: npm install && npm run build   ->  output/viewer.html
+// Bundles three.js + a model's STL files into one self-contained HTML file.
+// Usage: node build.mjs <model-name>
+// Reads  output/<model-name>/viewer.json  (written by the model script)
+// Writes output/<model-name>/viewer.html
+//
+// viewer.json:
+// {
+//   "title": "Phone case",
+//   "parts": [
+//     { "name": "Case", "color": "#3b82c4", "stl": "case.stl", "size": "160 × 78 × 12 mm",
+//       "apart": {},                       // optional {x, y, z, rotX} in mm / radians, Z-up
+//       "assembled": {} }
+//   ]
+// }
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const name = process.argv[2];
+if (!name) {
+  console.error('Usage: node build.mjs <model-name>');
+  process.exit(1);
+}
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, '..', 'output');
-const stl = (name) => readFileSync(join(out, name)).toString('base64');
-
-// Positions in mm, in the model's Z-up coordinates.
-const parts = [
-  {
-    name: 'Body',
-    color: '#3b82c4',
-    stl: stl('test_box_body.stl'),
-    apart: {},
-    assembled: {},
-  },
-  {
-    name: 'Lid',
-    color: '#e0803a',
-    stl: stl('test_box_lid.stl'),
-    apart: { y: 50 },
-    // Lid is modelled upside down (print orientation): flip it onto the 25 mm body.
-    assembled: { rotX: Math.PI, z: 27 },
-  },
-];
+const dir = join(here, '..', 'output', name);
+const manifest = JSON.parse(readFileSync(join(dir, 'viewer.json'), 'utf8'));
+manifest.parts = manifest.parts.map((p) => ({
+  apart: {},
+  assembled: {},
+  ...p,
+  stl: readFileSync(join(dir, p.stl)).toString('base64'),
+}));
 
 const js = (
   await build({
@@ -38,9 +42,11 @@ const js = (
   })
 ).outputFiles[0].text;
 
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const html = readFileSync(join(here, 'template.html'), 'utf8')
-  .replace('/*PARTS*/', () => `window.__PARTS__=${JSON.stringify(parts)};`)
+  .replaceAll('__TITLE__', () => esc(manifest.title))
+  .replace('/*MODEL*/', () => `window.__MODEL__=${JSON.stringify(manifest).replaceAll('<', '\\u003c')};`)
   .replace('/*BUNDLE*/', () => js.replaceAll('</script', '<\\/script'));
 
-writeFileSync(join(out, 'viewer.html'), html);
-console.log(`Wrote output/viewer.html (${(html.length / 1024).toFixed(0)} KB)`);
+writeFileSync(join(dir, 'viewer.html'), html);
+console.log(`Wrote output/${name}/viewer.html (${(html.length / 1024).toFixed(0)} KB)`);
