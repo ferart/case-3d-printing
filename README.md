@@ -48,6 +48,19 @@ This writes to `output/`:
 
 ![Test box preview](output/test_box_preview.svg)
 
+### 3D viewer
+
+`output/viewer.html` is a self-contained three.js viewer of the generated
+parts. Open it in any browser (no server needed). To rebuild it after changing
+a model:
+
+```bash
+cd viewer && npm install && npm run build
+```
+
+Other ways to look at the files: drag the STEP or STL into Elegoo Slicer, or
+open an STL on GitHub, which renders it in 3D.
+
 To see models in 3D while editing, install the
 [OCP CAD Viewer](https://marketplace.visualstudio.com/items?itemName=bernhard-42.ocp-cad-viewer)
 extension for VS Code.
@@ -77,5 +90,6 @@ in `models/test_box.py` (0.2 mm per side to start with) and re-run.
 
 ```
 models/    one Python script per model
-output/    generated STEP / STL / preview files
+output/    generated STEP / STL / preview files and viewer.html
+viewer/    three.js viewer source and build script
 ```
