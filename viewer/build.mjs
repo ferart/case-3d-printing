@@ -1,7 +1,7 @@
 // Bundles three.js + a model's STL files into one self-contained HTML file.
-// Usage: node build.mjs <model-name>
-// Reads  output/<model-name>/viewer.json  (written by the model script)
-// Writes output/<model-name>/viewer.html
+// Usage: node build.mjs <phone>/<variant>   (normally run for you by build.py)
+// Reads  output/<phone>/<variant>/viewer.json  (written by the model script)
+// Writes output/<phone>/<variant>/viewer.html
 //
 // viewer.json:
 // {
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const name = process.argv[2];
 if (!name) {
-  console.error('Usage: node build.mjs <model-name>');
+  console.error('Usage: node build.mjs <phone>/<variant>   (normally run for you by build.py)');
   process.exit(1);
 }
 const here = dirname(fileURLToPath(import.meta.url));

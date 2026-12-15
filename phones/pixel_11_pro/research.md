@@ -34,18 +34,18 @@ Design notes from reviews:
 ## Not found: estimates to verify with calipers
 
 No source gave these. The values are guesses based on the general layout of
-the Pixel 9 Pro / 10 Pro design. Each one is a named parameter at the top of
-`models/pixel_11_pro_case.py`.
+the Pixel 9 Pro / 10 Pro design. Each one is a named field in
+`phones/pixel_11_pro/spec.py`.
 
-| Parameter | Estimate | What to measure |
+| Field | Estimate | What to measure |
 |---|---|---|
-| `PHONE_CORNER_R` | 10.5 mm | Corner radius of the phone seen from the front |
-| `CAM_W` | 57 mm | Camera bar width |
-| `CAM_H` | 23 mm | Camera bar height |
-| `CAM_TOP` | 10 mm | Top edge of the phone to the top of the camera bar |
-| `BTN_START` / `BTN_END` | 34 / 84 mm | Top edge of the phone to just above the power button and just below the volume rocker (right side) |
-| `BOTTOM_NOTCH_W` | 46 mm | Width needed to clear USB-C, speaker and microphone on the bottom edge |
-| `TOP_MIC_X` | 12 mm right of centre | Position of the microphone hole on the top edge |
+| `corner_radius` | 10.5 mm | Corner radius of the phone seen from the front |
+| `camera_width` | 57 mm | Camera bar width |
+| `camera_height` | 23 mm | Camera bar height |
+| `camera_top` | 10 mm | Top edge of the phone to the top of the camera bar |
+| `buttons_start` / `buttons_end` | 34 / 84 mm | Top edge of the phone to just above the power button and just below the volume rocker (right side) |
+| `bottom_ports_width` | 46 mm | Width needed to clear USB-C, speaker and microphone on the bottom edge |
+| `top_mic_x` | 12 mm right of centre | Position of the microphone hole on the top edge |
 
 Also to confirm on the phone: that both buttons are on the right side, and
 whether there is anything on the left side or top edge that needs an opening

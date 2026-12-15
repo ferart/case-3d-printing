@@ -13,19 +13,52 @@ Every case follows the same five steps.
 1. **Define the phone and research it.** Name the exact model. Collect the
    official dimensions (height, width, depth), corner radius, and the position
    and size of the camera bump, buttons, ports, speakers and microphones.
-   Record the numbers and their sources in `research/<phone>.md`. Anything not
-   in official specs is marked as an estimate to verify with calipers.
-2. **Create the model with build123d.** One script per case in
-   `models/<phone>_case.py`, with every measurement as a named parameter at
-   the top. Running it writes STEP and STL files to `output/<phone>_case/`.
+   Record the numbers and their sources in `phones/<phone>/research.md` and
+   enter them in `phones/<phone>/spec.py`. Anything not in official specs is
+   marked as an estimate to verify with calipers.
+2. **Create the variant with build123d.** A variant is one concrete case: a
+   phone, a design from `casekit/designs/`, and options such as text. It lives
+   in `variants/<phone>/<variant>.py`. Building it writes STEP and STL files to
+   `output/<phone>/<variant>/`.
 3. **Publish a preview artifact.** The three.js viewer in `viewer/` is built
    from the generated STL and published as a private Claude artifact, so the
    model can be rotated and inspected in a browser.
-4. **Review and approve.** Changes are made in the script and the preview is
+4. **Review and approve.** Changes are made in the code and the preview is
    republished until the model is approved. Then the artifact is deleted.
 5. **Download and print.** The approved STEP / STL files are delivered for
    download (and committed under `output/`). Slicing and printing in Elegoo
    Slicer is done by hand from there.
+
+## Project structure
+
+```
+phones/                  facts about each phone, no design in here
+  pixel_11_pro/
+    research.md          sources, published vs. estimated values
+    spec.py              the measurements as data
+casekit/                 shared code, knows no specific phone or variant
+  phone.py               the PhoneSpec format every phones/*/spec.py fills in
+  designs/               reusable case styles: PhoneSpec + options -> solid
+    slim_shell.py        thin one-piece shell with a lip, for TPU
+  features.py            add-ons any design can use (debossed text)
+  export.py              writes STEP, STL and the viewer manifest
+variants/                concrete cases, one small file each
+  pixel_11_pro/
+    fernando.py          Pixel 11 Pro + slim shell + "Fernando" on the back
+output/                  generated files, mirrors variants/
+  pixel_11_pro/
+    fernando/            .step and .stl (committed), viewer.html (rebuilt on demand)
+viewer/                  three.js preview source and build script
+build.py                 builds one variant
+```
+
+- **New phone:** add `phones/<phone>/` with its research and spec.
+- **New variant for a phone** (another name, no text, thicker walls): add one
+  short file in `variants/<phone>/`.
+- **New case style:** add a file in `casekit/designs/`. It works for every
+  phone that has a spec.
+- **Corrected measurement:** change it once in `phones/<phone>/spec.py` and
+  rebuild the variants for that phone.
 
 ## Printer
 
@@ -62,19 +95,19 @@ python3 -m venv .venv
 (cd viewer && npm install)
 ```
 
-## Building a model and its preview
+## Building a variant
 
 ```bash
-.venv/bin/python models/<phone>_case.py      # writes output/<phone>_case/*.step, *.stl, viewer.json
-(cd viewer && node build.mjs <phone>_case)   # writes output/<phone>_case/viewer.html
+.venv/bin/python build.py pixel_11_pro/fernando
 ```
 
-`viewer.html` is one self-contained file that opens in any browser, offline.
-It is the same file that gets published as the preview artifact.
+This writes to `output/pixel_11_pro/fernando/`:
 
-The model script writes `viewer.json` next to its STL files to tell the viewer
-what to show (title, parts, colours). The format is documented at the top of
-`viewer/build.mjs`.
+- `pixel_11_pro_fernando.step` and `.stl`, for Elegoo Slicer
+- `viewer.html`, one self-contained file that opens in any browser, offline.
+  It is the same file that gets published as the preview artifact.
+
+Add `--no-viewer` to skip the preview.
 
 ## Design rules for a 0.4 mm nozzle
 
@@ -85,12 +118,3 @@ what to show (title, parts, colours). The format is documented at the top of
 - Holes and cutouts print slightly small. Add 0.2–0.4 mm.
 - Pick the print orientation while designing. Parts are weakest between layers.
 - Material: TPU for a flexible case that snaps on; PLA or PETG only for rigid designs that slide or clip on.
-
-## Layout
-
-```
-research/  phone measurements and sources, one file per phone
-models/    one Python script per case
-output/    generated files, one folder per model
-viewer/    three.js preview source and build script
-```
