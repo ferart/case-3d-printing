@@ -47,6 +47,7 @@ def stencil_text(
     bold: bool = True,
     bridge: float = 0.9,
     width: float | None = None,
+    italic: bool = False,
 ):
     """Text to cut right through a wall, centred on the origin.
 
@@ -56,7 +57,12 @@ def stencil_text(
     when cut out, so each one gets a thin vertical bridge that keeps the centre
     attached, like a spray-paint stencil.
     """
-    style = FontStyle.BOLD if bold else FontStyle.REGULAR
+    style = {
+        (True, True): FontStyle.BOLDITALIC,
+        (True, False): FontStyle.BOLD,
+        (False, True): FontStyle.ITALIC,
+        (False, False): FontStyle.REGULAR,
+    }[(bold, italic)]
     if width is not None:
         probe = Text(text, font_size=10, font=font, font_style=style)
         font_size = 10 * width / probe.bounding_box().size.X
@@ -68,6 +74,24 @@ def stencil_text(
             bar = Rectangle(bridge, box.size.Y + 0.2)
             sketch -= Pos(x, box.center().Y) * bar
     return sketch
+
+
+@dataclass(frozen=True)
+class StencilWord:
+    """A short word cut through the case, sized by its width."""
+
+    text: str
+    width: float
+    font: str = "DejaVu Sans"
+    bold: bool = True
+    italic: bool = False
+    bridge: float = 0.9
+
+    def sketch(self):
+        return stencil_text(
+            self.text, 0, font=self.font, bold=self.bold, italic=self.italic,
+            bridge=self.bridge, width=self.width,
+        )
 
 
 def text_on_arc(

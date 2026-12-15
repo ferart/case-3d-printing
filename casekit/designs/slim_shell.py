@@ -46,6 +46,8 @@ class Options:
     # Art cut right through the back so the phone's colour shows through.
     # Any object from casekit/art with a .sketch() method.
     stencil: Any = None
+    # Same, but placed in the space beside an off-centre camera bump.
+    stencil_beside_camera: Any = None
 
 
 def make(phone: PhoneSpec, opt: Options = Options()):
@@ -111,6 +113,14 @@ def make(phone: PhoneSpec, opt: Options = Options()):
     if opt.stencil:
         art = mirror(opt.stencil.sketch(), Plane.YZ)  # the back is seen from below
         case -= Pos(0, text_y, 0) * extrude(art, opt.back)
+
+    # Stencil art beside the camera, centred in the space the bump leaves free.
+    if opt.stencil_beside_camera and phone.camera_x != 0:
+        side = 1 if phone.camera_x > 0 else -1
+        cam_edge = phone.camera_x - side * cam_w / 2  # bump edge facing the free space
+        free_x = (cam_edge - side * phone.width / 2) / 2
+        art = mirror(opt.stencil_beside_camera.sketch(), Plane.YZ)
+        case -= Pos(free_x, cam_y, 0) * extrude(art, opt.back)
     return case
 
 
