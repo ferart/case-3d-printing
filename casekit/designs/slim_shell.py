@@ -2,6 +2,11 @@
 
 Meant for flexible filament (TPU). Prints back-down on the bed, no supports.
 
+Optionally a dual-material case: a rigid frame (PLA) around the phone's sides,
+hidden inside the TPU shell. The frame sets the shape around the phone and
+stiffens the sides; the TPU holds the frame and the phone together with its
+lip and cushions them. Set Options.frame and print frame() as a second part.
+
 Coordinates: the case lies back-down on the print bed.
   X = phone width  (+X is the phone's right side when you look at the screen)
   Y = phone height (+Y is the top of the phone)
@@ -52,12 +57,24 @@ class Options:
     stencil: Any = None
     # Same, but placed in the space beside an off-centre camera bump.
     stencil_beside_camera: Any = None
+    # Rigid inner frame around the phone's sides, printed separately in PLA.
+    # 0 = no frame, a plain one-material shell.
+    frame: float = 0.0  # frame thickness; 1.2 = 3 perimeters with a 0.4 mm nozzle
+    frame_fit: float = 0.15  # gap per side between phone and frame (PLA does not stretch)
+    frame_flat: float = 0.4  # flat left on top of the frame's 45 degree slope
+
+
+def _frame_extra(opt: Options) -> float:
+    """How much further out the TPU sits on each side to make room for the frame."""
+    return opt.frame + opt.frame_fit if opt.frame else 0.0
 
 
 def make(phone: PhoneSpec, opt: Options = Options()):
-    cav_w = phone.width + 2 * opt.fit
-    cav_h = phone.height + 2 * opt.fit
-    cav_r = phone.corner_radius + opt.fit
+    """The TPU shell. With a frame, the inside wraps around the frame instead of the phone."""
+    extra = _frame_extra(opt)
+    cav_w = phone.width + 2 * (extra + opt.fit)
+    cav_h = phone.height + 2 * (extra + opt.fit)
+    cav_r = phone.corner_radius + extra + opt.fit
     out_w = cav_w + 2 * opt.wall
     out_h = cav_h + 2 * opt.wall
     z_screen = opt.back + phone.depth
@@ -67,15 +84,21 @@ def make(phone: PhoneSpec, opt: Options = Options()):
     shell = extrude(RectangleRounded(out_w, out_h, cav_r + opt.wall), z_top)
     shell = chamfer(shell.edges().group_by(Axis.Z)[0], opt.bed_chamfer)
 
-    # Space for the phone, with a small inside fillet along the floor.
+    # Space for the phone (and frame).
+    # With a frame the slope starts lower by the frame's width and reaches
+    # further in by the same amount, so above the frame it is the same lip
+    # as without one, and its lower part covers the frame's sloped top.
     pocket = Pos(0, 0, opt.back) * extrude(
-        RectangleRounded(cav_w, cav_h, cav_r), phone.depth - opt.lip_drop
+        RectangleRounded(cav_w, cav_h, cav_r), phone.depth - opt.lip_drop - extra
     )
-    pocket = fillet(pocket.edges().group_by(Axis.Z)[0], 1.0)
+    # With a frame the floor corner stays square, so the frame can stand on
+    # its full width on the bed and still sit flat in the case.
+    if not extra:
+        pocket = fillet(pocket.edges().group_by(Axis.Z)[0], 1.0)  # small inside fillet
     # Above the screen the opening narrows at 45 degrees: this is the lip that
     # holds the phone in, and 45 degrees prints without supports.
-    reach = opt.lip + opt.lip_drop if opt.lip_reach is None else opt.lip_reach
-    z_lip = z_screen - opt.lip_drop
+    reach = (opt.lip + opt.lip_drop if opt.lip_reach is None else opt.lip_reach) + extra
+    z_lip = z_screen - opt.lip_drop - extra
     lip = Pos(0, 0, z_lip) * extrude(RectangleRounded(cav_w, cav_h, cav_r), reach, taper=45)
     case = shell - pocket - lip
     if z_lip + reach < z_top:  # straight up from the end of the slope to the rim
@@ -131,6 +154,53 @@ def make(phone: PhoneSpec, opt: Options = Options()):
         art = mirror(opt.stencil_beside_camera.sketch(), Plane.YZ)
         case -= Pos(free_x, cam_y, 0) * extrude(art, opt.back)
     return case
+
+
+def frame(phone: PhoneSpec, opt: Options):
+    """The rigid inner frame, for PLA. Lies on the bed as printed (Z = 0 at the bottom).
+
+    In the case it sits on the TPU floor, at Z = opt.back. It hugs the phone's
+    sides up to where the TPU lip starts, and its top slopes at 45 degrees
+    under that lip.
+    """
+    assert opt.frame > opt.frame_flat, "Options.frame must be set (and thicker than frame_flat)"
+    extra = _frame_extra(opt)
+    rise = opt.frame - opt.frame_flat  # height of the 45 degree slope on top
+    straight = phone.depth - opt.lip_drop - extra  # height up to where the slope starts
+    height = straight + rise
+
+    def outline(grow):
+        return RectangleRounded(
+            phone.width + 2 * grow, phone.height + 2 * grow, phone.corner_radius + grow
+        )
+
+    body = extrude(outline(extra), straight) + Pos(0, 0, straight) * extrude(
+        outline(extra), rise, taper=45
+    )
+    # Small chamfer on the bottom outside edge against elephant's foot. The
+    # inside edge needs none: the phone's back edge is rounded and leaves room.
+    body = chamfer(body.edges().group_by(Axis.Z)[0], 0.3)
+    ring = body - extrude(outline(opt.frame_fit), height)
+
+    # Same openings as the TPU shell, cut right through the frame's side.
+    # A 1.2 mm strip is left under the side and bottom notches to keep the
+    # frame in one piece.
+    notch_h = height - opt.notch_floor
+    low = (Align.CENTER, Align.CENTER, Align.MIN)
+    half_w = phone.width / 2 + extra
+    half_h = phone.height / 2 + extra
+    for side, spans in ((1, phone.right_buttons), (-1, phone.left_buttons)):
+        for start, end in spans:
+            y = phone.height / 2 - (start + end) / 2
+            slot = Box(4 * extra, end - start, notch_h, align=low)
+            ring -= Pos(side * half_w, y, opt.notch_floor) * slot
+    ring -= Pos(0, -half_h, opt.notch_floor) * Box(
+        phone.bottom_ports_width, 4 * extra, notch_h, align=low
+    )
+    if phone.top_mic_x is not None:
+        mic = Rot(90, 0, 0) * Cylinder(opt.top_mic_diameter / 2, 4 * extra)
+        ring -= Pos(phone.top_mic_x, half_h, phone.depth / 2) * mic
+    return ring
 
 
 def phone_dummy(phone: PhoneSpec, opt: Options = Options()):
