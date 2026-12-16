@@ -5,7 +5,8 @@ Usage:  python build.py <phone>/<variant>        e.g.  python build.py pixel_11_
 
 Runs variants/<phone>/<variant>.py and writes STEP and STL to
 output/<phone>/<variant>/, then builds the three.js preview (viewer.html)
-next to them.
+next to them. A variant with more than one printed part (EXTRA_PARTS) gets
+one STEP and STL per part.
 """
 
 import importlib
@@ -35,6 +36,8 @@ def main():
         variant.TITLE,
         phone=make_phone() if make_phone else None,
         colors=getattr(variant, "PREVIEW_COLORS", ("#3b82c4", "#2a2d33")),
+        case_name=getattr(variant, "CASE_NAME", "Case"),
+        extras=tuple(getattr(variant, "make_extra_parts", lambda: ())()),
     )
 
     if "--no-viewer" not in sys.argv:

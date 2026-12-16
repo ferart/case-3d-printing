@@ -113,16 +113,23 @@ toggle(buttons.xray, (on) => {
 });
 toggle(buttons.edges, (on) => parts.forEach((p) => (p.edges.visible = on)));
 
-// Legend: one line per part.
+// Legend: one button per part, which shows or hides it.
 const legend = document.getElementById('legend');
-for (const p of PARTS) {
-  const item = document.createElement('span');
+parts.forEach((p) => {
+  const item = document.createElement('button');
+  item.className = 'part';
+  item.setAttribute('aria-pressed', 'true');
+  item.title = `Show or hide ${p.name}`;
   const key = document.createElement('span');
   key.className = 'key';
   key.style.background = p.color;
   item.append(key, `${p.name}${p.size ? ' ' + p.size : ''}`);
+  item.onclick = () => {
+    p.group.visible = !p.group.visible;
+    item.setAttribute('aria-pressed', p.group.visible);
+  };
   legend.append(item);
-}
+});
 // Only offer "Assembled" when some part actually moves.
 const moves = PARTS.some((p) => JSON.stringify(p.apart) !== JSON.stringify(p.assembled));
 document.getElementById('modes').hidden = !moves;
