@@ -21,7 +21,7 @@ from phones.pixel_11_pro.spec import PHONE
 TITLE = "Pixel 11 Pro case: Cruz Azul bicampeón, PLA frame inside TPU"
 CASE_NAME = "Case (TPU)"
 PREVIEW_COLORS = ("#1f4fa8", "#e9e6df")  # (case filament, phone back): placeholders
-FRAME_COLOR = "#e8e8e8"  # placeholder for the PLA
+FRAME_COLOR = "#f08a1c"  # orange, to tell the PLA frame from the TPU in the preview
 
 # Same TPU case as cruz_azul_bicampeon, with the side walls down from 1.6 to
 # 1.2 mm because the 1.2 mm PLA frame now adds stiffness and width.
