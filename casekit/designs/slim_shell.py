@@ -34,10 +34,14 @@ from casekit.phone import PhoneSpec
 
 @dataclass(frozen=True)
 class Options:
-    fit: float = 0.25  # gap per side between phone and case; tune after a test print
+    fit: float = 0.25  # gap per side between phone and case; negative = tight, for TPU
     wall: float = 1.6  # side walls, 4 perimeters with a 0.4 mm nozzle
     back: float = 1.6  # back thickness
     lip: float = 1.0  # how far the rim rises above the screen and reaches over its edge
+    # How far below the screen the lip starts to close in, for phones with
+    # rounded edges. 0 = level with the screen.
+    lip_drop: float = 0.0
+    lip_reach: float | None = None  # how far the lip reaches inward; None = lip + lip_drop
     notch_floor: float = 1.2  # wall left under the side and bottom notches
     bed_chamfer: float = 0.8  # chamfer on the outside edge that sits on the bed
     camera_margin: float = 1.0  # extra room around the camera bar
@@ -65,15 +69,20 @@ def make(phone: PhoneSpec, opt: Options = Options()):
 
     # Space for the phone, with a small inside fillet along the floor.
     pocket = Pos(0, 0, opt.back) * extrude(
-        RectangleRounded(cav_w, cav_h, cav_r), phone.depth
+        RectangleRounded(cav_w, cav_h, cav_r), phone.depth - opt.lip_drop
     )
     pocket = fillet(pocket.edges().group_by(Axis.Z)[0], 1.0)
     # Above the screen the opening narrows at 45 degrees: this is the lip that
     # holds the phone in, and 45 degrees prints without supports.
-    lip = Pos(0, 0, z_screen) * extrude(
-        RectangleRounded(cav_w, cav_h, cav_r), opt.lip, taper=45
-    )
+    reach = opt.lip + opt.lip_drop if opt.lip_reach is None else opt.lip_reach
+    z_lip = z_screen - opt.lip_drop
+    lip = Pos(0, 0, z_lip) * extrude(RectangleRounded(cav_w, cav_h, cav_r), reach, taper=45)
     case = shell - pocket - lip
+    if z_lip + reach < z_top:  # straight up from the end of the slope to the rim
+        case -= Pos(0, 0, z_lip + reach) * extrude(
+            RectangleRounded(cav_w - 2 * reach, cav_h - 2 * reach, cav_r - reach),
+            z_top - z_lip - reach,
+        )
 
     # Camera cutout through the back.
     cam_y = phone.height / 2 - phone.camera_top - phone.camera_height / 2
