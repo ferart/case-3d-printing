@@ -2,7 +2,20 @@
 
 from dataclasses import dataclass
 
-from build123d import FontStyle, Plane, Pos, Rectangle, Rot, Text, mirror
+from math import cos, radians, sin
+
+from build123d import (
+    Circle,
+    FontStyle,
+    Plane,
+    Polygon,
+    Pos,
+    Rectangle,
+    Rot,
+    Text,
+    mirror,
+    offset,
+)
 
 
 @dataclass(frozen=True)
@@ -34,6 +47,7 @@ def stencil_text(
     bold: bool = True,
     bridge: float = 0.9,
     width: float | None = None,
+    italic: bool = False,
 ):
     """Text to cut right through a wall, centred on the origin.
 
@@ -43,7 +57,12 @@ def stencil_text(
     when cut out, so each one gets a thin vertical bridge that keeps the centre
     attached, like a spray-paint stencil.
     """
-    style = FontStyle.BOLD if bold else FontStyle.REGULAR
+    style = {
+        (True, True): FontStyle.BOLDITALIC,
+        (True, False): FontStyle.BOLD,
+        (False, True): FontStyle.ITALIC,
+        (False, False): FontStyle.REGULAR,
+    }[(bold, italic)]
     if width is not None:
         probe = Text(text, font_size=10, font=font, font_style=style)
         font_size = 10 * width / probe.bounding_box().size.X
@@ -55,6 +74,24 @@ def stencil_text(
             bar = Rectangle(bridge, box.size.Y + 0.2)
             sketch -= Pos(x, box.center().Y) * bar
     return sketch
+
+
+@dataclass(frozen=True)
+class StencilWord:
+    """A short word cut through the case, sized by its width."""
+
+    text: str
+    width: float
+    font: str = "DejaVu Sans"
+    bold: bool = True
+    italic: bool = False
+    bridge: float = 0.9
+
+    def sketch(self):
+        return stencil_text(
+            self.text, 0, font=self.font, bold=self.bold, italic=self.italic,
+            bridge=self.bridge, width=self.width,
+        )
 
 
 def text_on_arc(
@@ -80,3 +117,27 @@ def text_on_arc(
         placed = Rot(0, 0, angle) * Pos(radius, 0) * Rot(0, 0, 90) * glyph
         sketch = placed if sketch is None else sketch + placed
     return sketch
+
+
+def petal(length: float, width: float):
+    """A pointed leaf shape standing on the origin, tip at (0, length)."""
+    d = (length**2 - width**2) / (4 * width)
+    r = d + width / 2
+    return (Pos(-d, length / 2) * Circle(r)) & (Pos(d, length / 2) * Circle(r))
+
+
+def star(points: int, outer: float, inner: float):
+    """A star centred on the origin with one point straight up."""
+    corners = []
+    for i in range(2 * points):
+        r = outer if i % 2 == 0 else inner
+        a = radians(90 + i * 180 / points)
+        corners.append((r * cos(a), r * sin(a)))
+    return Polygon(*corners, align=None)
+
+
+def with_gap(art, shape, gap: float):
+    """Adds shape to art, trimmed so a strip of material `gap` wide stays between them."""
+    if art is None:
+        return shape
+    return art + (shape - offset(art, gap))

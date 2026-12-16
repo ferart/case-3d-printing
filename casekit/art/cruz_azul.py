@@ -12,18 +12,9 @@ centred on the origin, in millimetres.
 from dataclasses import dataclass
 from math import cos, radians, sin
 
-from build123d import Circle, Polygon, Pos, Rectangle, Rot
+from build123d import Circle, Pos, Rectangle, Rot
 
-from casekit.features import stencil_text, text_on_arc
-
-
-def _star(outer: float, inner: float):
-    points = []
-    for i in range(10):
-        r = outer if i % 2 == 0 else inner
-        a = radians(90 + i * 36)
-        points.append((r * cos(a), r * sin(a)))
-    return Polygon(*points, align=None)
+from casekit.features import star, stencil_text, text_on_arc
 
 
 @dataclass(frozen=True)
@@ -59,8 +50,8 @@ class CruzAzulBicampeon:
         span = 150.0
         for i in range(self.stars):
             angle = 90 + span / 2 - i * span / (self.stars - 1)
-            star = Rot(0, 0, angle - 90) * _star(2.3 * s, 0.95 * s)
-            art += Pos(ring_mid * cos(radians(angle)), ring_mid * sin(radians(angle))) * star
+            shape = Rot(0, 0, angle - 90) * star(5, 2.3 * s, 0.95 * s)
+            art += Pos(ring_mid * cos(radians(angle)), ring_mid * sin(radians(angle))) * shape
         art += text_on_arc(
             "MEXICO", ring_mid, centre_deg=270, step_deg=13, font_size=4.8 * s, bridge=self.bridge * 0.8
         )

@@ -34,10 +34,14 @@ from casekit.phone import PhoneSpec
 
 @dataclass(frozen=True)
 class Options:
-    fit: float = 0.25  # gap per side between phone and case; tune after a test print
+    fit: float = 0.25  # gap per side between phone and case; negative = tight, for TPU
     wall: float = 1.6  # side walls, 4 perimeters with a 0.4 mm nozzle
     back: float = 1.6  # back thickness
     lip: float = 1.0  # how far the rim rises above the screen and reaches over its edge
+    # How far below the screen the lip starts to close in, for phones with
+    # rounded edges. 0 = level with the screen.
+    lip_drop: float = 0.0
+    lip_reach: float | None = None  # how far the lip reaches inward; None = lip + lip_drop
     notch_floor: float = 1.2  # wall left under the side and bottom notches
     bed_chamfer: float = 0.8  # chamfer on the outside edge that sits on the bed
     camera_margin: float = 1.0  # extra room around the camera bar
@@ -46,6 +50,8 @@ class Options:
     # Art cut right through the back so the phone's colour shows through.
     # Any object from casekit/art with a .sketch() method.
     stencil: Any = None
+    # Same, but placed in the space beside an off-centre camera bump.
+    stencil_beside_camera: Any = None
 
 
 def make(phone: PhoneSpec, opt: Options = Options()):
@@ -63,38 +69,48 @@ def make(phone: PhoneSpec, opt: Options = Options()):
 
     # Space for the phone, with a small inside fillet along the floor.
     pocket = Pos(0, 0, opt.back) * extrude(
-        RectangleRounded(cav_w, cav_h, cav_r), phone.depth
+        RectangleRounded(cav_w, cav_h, cav_r), phone.depth - opt.lip_drop
     )
     pocket = fillet(pocket.edges().group_by(Axis.Z)[0], 1.0)
     # Above the screen the opening narrows at 45 degrees: this is the lip that
     # holds the phone in, and 45 degrees prints without supports.
-    lip = Pos(0, 0, z_screen) * extrude(
-        RectangleRounded(cav_w, cav_h, cav_r), opt.lip, taper=45
-    )
+    reach = opt.lip + opt.lip_drop if opt.lip_reach is None else opt.lip_reach
+    z_lip = z_screen - opt.lip_drop
+    lip = Pos(0, 0, z_lip) * extrude(RectangleRounded(cav_w, cav_h, cav_r), reach, taper=45)
     case = shell - pocket - lip
+    if z_lip + reach < z_top:  # straight up from the end of the slope to the rim
+        case -= Pos(0, 0, z_lip + reach) * extrude(
+            RectangleRounded(cav_w - 2 * reach, cav_h - 2 * reach, cav_r - reach),
+            z_top - z_lip - reach,
+        )
 
-    # Camera bar cutout through the back.
+    # Camera cutout through the back.
     cam_y = phone.height / 2 - phone.camera_top - phone.camera_height / 2
-    cam = SlotOverall(
-        phone.camera_width + 2 * opt.camera_margin,
-        phone.camera_height + 2 * opt.camera_margin,
-    )
-    case -= Pos(0, cam_y, 0) * extrude(cam, opt.back)
+    cam_w = phone.camera_width + 2 * opt.camera_margin
+    cam_h = phone.camera_height + 2 * opt.camera_margin
+    if phone.camera_corner_radius is None:
+        cam = SlotOverall(cam_w, cam_h)
+    else:
+        cam = RectangleRounded(cam_w, cam_h, phone.camera_corner_radius + opt.camera_margin)
+    case -= Pos(phone.camera_x, cam_y, 0) * extrude(cam, opt.back)
 
     # Open notches (cut down from the rim) for the buttons and the bottom edge.
     notch_z = opt.back + opt.notch_floor
     notch_h = z_top - notch_z
     low = (Align.CENTER, Align.CENTER, Align.MIN)
-    btn_len = phone.buttons_end - phone.buttons_start
-    btn_y = phone.height / 2 - (phone.buttons_start + phone.buttons_end) / 2
-    case -= Pos(out_w / 2, btn_y, notch_z) * Box(4 * opt.wall, btn_len, notch_h, align=low)
+    for side, spans in ((1, phone.right_buttons), (-1, phone.left_buttons)):
+        for start, end in spans:
+            y = phone.height / 2 - (start + end) / 2
+            slot = Box(4 * opt.wall, end - start, notch_h, align=low)
+            case -= Pos(side * out_w / 2, y, notch_z) * slot
     case -= Pos(0, -out_h / 2, notch_z) * Box(
         phone.bottom_ports_width, 4 * opt.wall, notch_h, align=low
     )
 
     # Top microphone hole.
-    mic = Rot(90, 0, 0) * Cylinder(opt.top_mic_diameter / 2, 4 * opt.wall)
-    case -= Pos(phone.top_mic_x, out_h / 2, opt.back + phone.depth / 2) * mic
+    if phone.top_mic_x is not None:
+        mic = Rot(90, 0, 0) * Cylinder(opt.top_mic_diameter / 2, 4 * opt.wall)
+        case -= Pos(phone.top_mic_x, out_h / 2, opt.back + phone.depth / 2) * mic
 
     # Text, debossed into the outside of the back, centred below the camera.
     cam_bottom = cam_y - phone.camera_height / 2 - opt.camera_margin
@@ -106,6 +122,14 @@ def make(phone: PhoneSpec, opt: Options = Options()):
     if opt.stencil:
         art = mirror(opt.stencil.sketch(), Plane.YZ)  # the back is seen from below
         case -= Pos(0, text_y, 0) * extrude(art, opt.back)
+
+    # Stencil art beside the camera, centred in the space the bump leaves free.
+    if opt.stencil_beside_camera and phone.camera_x != 0:
+        side = 1 if phone.camera_x > 0 else -1
+        cam_edge = phone.camera_x - side * cam_w / 2  # bump edge facing the free space
+        free_x = (cam_edge - side * phone.width / 2) / 2
+        art = mirror(opt.stencil_beside_camera.sketch(), Plane.YZ)
+        case -= Pos(free_x, cam_y, 0) * extrude(art, opt.back)
     return case
 
 

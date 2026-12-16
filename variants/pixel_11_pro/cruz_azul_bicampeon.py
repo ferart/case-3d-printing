@@ -12,7 +12,17 @@ PREVIEW_COLORS = ("#1f4fa8", "#e9e6df")  # (case filament, phone back): placehol
 
 # A thinner back than the default 1.6 mm so the phone shows clearly through
 # the narrow slots of the letters.
-OPTIONS = slim_shell.Options(back=1.2, stencil=CruzAzulBicampeon())
+# The first TPU print was loose with the default 0.25 mm gap per side, so the
+# inside is now 0.2 mm per side smaller than the phone and stretches over it.
+# The lip also closes in lower, to hold the phone's rounded edges down.
+OPTIONS = slim_shell.Options(
+    fit=-0.2,
+    back=1.2,
+    lip_drop=0.9,
+    lip_reach=1.3,
+    top_mic_diameter=3.2,
+    stencil=CruzAzulBicampeon(),
+)
 
 
 def make():
