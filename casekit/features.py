@@ -12,10 +12,11 @@ from build123d import (
     Pos,
     Rectangle,
     Rot,
-    Text,
     mirror,
     offset,
 )
+
+from casekit import fonts
 
 
 @dataclass(frozen=True)
@@ -32,9 +33,9 @@ class VerticalText:
     def sketch(self):
         """Flat faces, centred on the origin, as placed on the bed side of the back."""
         style = FontStyle.BOLD if self.bold else FontStyle.REGULAR
-        probe = Text(self.text, font_size=10, font=self.font, font_style=style)
+        probe = fonts.text(self.text, font_size=10, font=self.font, font_style=style)
         size = 10 * self.length / probe.bounding_box().size.X
-        text = Text(self.text, font_size=size, font=self.font, font_style=style)
+        text = fonts.text(self.text, font_size=size, font=self.font, font_style=style)
         text = Rot(0, 0, 90 if self.reads_upward else -90) * text
         # The back of the case is seen from below, so mirror left-right.
         return mirror(text, Plane.YZ)
@@ -64,9 +65,9 @@ def stencil_text(
         (False, False): FontStyle.REGULAR,
     }[(bold, italic)]
     if width is not None:
-        probe = Text(text, font_size=10, font=font, font_style=style)
+        probe = fonts.text(text, font_size=10, font=font, font_style=style)
         font_size = 10 * width / probe.bounding_box().size.X
-    sketch = Text(text, font_size=font_size, font=font, font_style=style)
+    sketch = fonts.text(text, font_size=font_size, font=font, font_style=style)
     for face in sketch.faces():
         box = face.bounding_box()
         for hole in face.inner_wires():
