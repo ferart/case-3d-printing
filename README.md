@@ -1,14 +1,15 @@
 # case-3d-printing
 
-Phone cases (and similar parts) for 3D printing, written as code.
+Phone cases (and similar parts) for 3D printing.
 
-Each model is a small Python script. Running it produces the files a slicer
-needs (STEP / STL). Change a number at the top of the script, re-run, and you
-get a new version of the part.
+All new models are designed in **3D Builds**, Claude's CAD tool. This repo
+holds the phone measurements, the printing know-how and the list of designs.
+The older models, written in Python with build123d, are still here and still
+build.
 
 ## Workflow
 
-Every case follows the same five steps.
+Every case follows the same four steps.
 
 1. **Define the phone and research it.** Name the exact model. Collect the
    official dimensions (height, width, depth), corner radius, and the position
@@ -16,19 +17,23 @@ Every case follows the same five steps.
    Record the numbers and their sources in `phones/<phone>/research.md` and
    enter them in `phones/<phone>/spec.py`. Anything not in official specs is
    marked as an estimate to verify with calipers.
-2. **Create the variant with build123d.** A variant is one concrete case: a
-   phone, a design from `casekit/designs/`, and options such as text. It lives
-   in `variants/<phone>/<variant>.py`. Building it writes STEP and STL files to
-   `output/<phone>/<variant>/`.
-3. **Publish a preview artifact.** The three.js viewer in `viewer/` is built
-   from the generated STL and published as a private Claude artifact, so the
-   model can be rotated and inspected in a browser.
-4. **Review and approve.** Changes are made in the code and the preview is
-   republished until the model is approved. Then the artifact is deleted.
-5. **Build and print.** Build the approved variant and open its STL in Elegoo
-   Slicer. Slicing and printing is done by hand from there. Once a printed
-   case fits, its STL is attached to a GitHub Release, so the exact file that
-   worked can be downloaded without building it.
+2. **Design the case in 3D Builds.** Ask Claude for it, using the measurements
+   from `phones/<phone>/spec.py`. Add the design to the list below.
+3. **Review and approve.** 3D Builds shows the model in the browser and keeps
+   its version history, so there is no separate preview to publish. Keep the
+   design after approval: it is the model's source.
+4. **Export and print.** Export the STL, 3MF or STEP from 3D Builds and open it
+   in Elegoo Slicer. Slicing and printing is done by hand from there. Once a
+   printed case fits, its STL is attached to a GitHub Release, so the exact
+   file that worked can be downloaded.
+
+### Designs in 3D Builds
+
+The links are private to the owner unless shared.
+
+| Design | Phone | Status |
+|---|---|---|
+| [Cruz Azul bicampeón](https://claude.ai/artifact/8Nv5jvj1LeXxCqPeRuz25k), one-piece TPU | Pixel 11 Pro | Not printed yet |
 
 ## Project structure
 
@@ -61,13 +66,13 @@ viewer/                  three.js preview source and build script
 build.py                 builds one variant
 ```
 
+`phones/` is used by every design. `casekit/`, `variants/`, `viewer/` and
+`build.py` belong to the older build123d models.
+
 - **New phone:** add `phones/<phone>/` with its research and spec.
-- **New variant for a phone** (another name, no text, thicker walls): add one
-  short file in `variants/<phone>/`.
-- **New case style:** add a file in `casekit/designs/`. It works for every
-  phone that has a spec.
-- **Corrected measurement:** change it once in `phones/<phone>/spec.py` and
-  rebuild the variants for that phone.
+- **New case or variant:** design it in 3D Builds and add it to the list above.
+- **Corrected measurement:** change it once in `phones/<phone>/spec.py`, then
+  update the 3D Builds designs for that phone and rebuild its older variants.
 
 ## Printer
 
@@ -81,22 +86,13 @@ build.py                 builds one variant
 
 ## Tech stack
 
-- **[build123d](https://build123d.readthedocs.io/)** (Python) for modelling
-- **STEP** and **STL** as output formats, both of which Elegoo Slicer opens
-- **three.js** for the browser preview
+- **3D Builds** (Claude) for modelling, preview and export
+- **STEP**, **STL** and **3MF** as output formats, all of which Elegoo Slicer opens
 - **Elegoo Slicer** to turn the model into G-code for the printer
+- **[build123d](https://build123d.readthedocs.io/)** (Python) and **three.js**,
+  only for the older models and their preview
 
-### Why build123d and not Three.js or Blender for modelling
-
-| Tool | Good for | Why not here |
-|---|---|---|
-| Three.js | Showing 3D in a browser | It is a renderer, not a modelling tool. It has no real fillets, shells or exact dimensions. Used here only for the preview. |
-| Blender | Sculpted, organic shapes (figurines, art) | Mesh-based and not dimension-driven. Fitting a case to a phone within 0.2 mm is awkward. |
-| OpenSCAD | Simple code-based parts | Works, but fillets and chamfers are painful and its language is limited. |
-| build123d | Functional parts: cases, brackets, mounts | Chosen. Real CAD kernel (same one as FreeCAD), exact dimensions, easy fillets, plain Python, STEP export. |
-| Fusion 360 / Onshape / FreeCAD | Same kind of parts, drawn with a mouse | Good alternatives if you prefer a GUI. Not scriptable from a repo in the same way. |
-
-## Setup
+## Older build123d models: setup
 
 ```bash
 python3 -m venv .venv
@@ -104,7 +100,7 @@ python3 -m venv .venv
 (cd viewer && npm install)
 ```
 
-## Building a variant
+## Older build123d models: building a variant
 
 ```bash
 .venv/bin/python build.py pixel_11_pro/fernando
@@ -113,8 +109,7 @@ python3 -m venv .venv
 This writes to `output/pixel_11_pro/fernando/`:
 
 - `pixel_11_pro_fernando.step` and `.stl`, for Elegoo Slicer
-- `viewer.html`, one self-contained file that opens in any browser, offline.
-  It is the same file that gets published as the preview artifact.
+- `viewer.html`, one self-contained file that opens in any browser, offline
 
 Add `--no-viewer` to skip the preview.
 
